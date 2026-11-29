@@ -116,7 +116,7 @@ window.htmlPainel = function (p, logo, aSeguir) {
       return `<div style="position:relative;box-sizing:border-box;width:21.8cqw;height:100%;flex:none;border-radius:1.2cqw;overflow:hidden;background:#173a2c;border:.18cqw solid ${hoje ? '#E0B96A' : 'rgba(255,255,255,.12)'};display:flex;flex-direction:column;box-shadow:0 .6cqw 2cqw rgba(0,0,0,.25)">
         <div style="position:relative;height:57%">${foto}${hoje ? selo('É HOJE!') : ''}${x.m.casal ? `<span style="position:absolute;top:1cqw;right:1cqw;background:#f4f1ea;color:#1B4D3A;font-weight:800;font-size:1.2cqw;letter-spacing:.03em;padding:.45cqw .9cqw;border-radius:2cqw">CASAMENTO</span>` : ''}</div>
         <div style="flex:1;padding:1.4cqw 1.6cqw 1.3cqw;display:flex;flex-direction:column;justify-content:space-between;min-height:0">
-          <div style="font-weight:800;font-size:2.8cqw;line-height:1.1;letter-spacing:-.015em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${escH(nome)}</div>
+          <div style="font-weight:800;font-size:2.8cqw;line-height:1.2;letter-spacing:-.015em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${escH(nome)}</div>
           <div style="color:#E0B96A;font-weight:800;font-size:1.65cqw;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap">${escH(I.rotuloData(x))}</div>
         </div></div>`;
     };
@@ -124,15 +124,41 @@ window.htmlPainel = function (p, logo, aSeguir) {
       `<div style="height:100%;display:flex;gap:1.6cqw">${itens.map(cartao).join('')}</div>`);
   }
   if (p.tipo === 'visit') {
+    // Um visitante por tela: monograma à esquerda, nome bem grande à direita
+    const v = p.itens[0] || {};
     const hoje = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
-    const etq = (txt, lado, ouro) => `<span style="position:absolute;top:1.1cqw;${lado}:1.1cqw;background:${ouro ? '#E0B96A' : 'rgba(255,255,255,.14)'};color:${ouro ? '#14231B' : '#fff'};font-weight:800;font-size:1.3cqw;letter-spacing:.05em;padding:.38cqw .9cqw;border-radius:2cqw">${txt}</span>`;
-    const cartao = v => `<div style="position:relative;box-sizing:border-box;min-width:0;min-height:0;border-radius:1.2cqw;background:#173a2c;border:.18cqw solid ${v.primeira ? '#E0B96A' : 'rgba(255,255,255,.12)'};padding:3.8cqw 2cqw 1.4cqw;display:flex;flex-direction:column;justify-content:center;box-shadow:0 .6cqw 2cqw rgba(0,0,0,.22)">
-        ${v.primeira ? etq('1ª VISITA', 'left', true) : ''}${I.pessoas(v) > 1 ? etq(I.pessoas(v) + ' PESSOAS', 'right', false) : ''}
-        <div style="font-weight:800;font-size:3.1cqw;line-height:1.1;letter-spacing:-.015em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${escH(I.nomeVisitante(v))}</div>
-        <div style="font-size:1.85cqw;line-height:1.25;font-weight:500;color:#d8e6dd;margin-top:.6cqw;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${escH(I.descVisitante(v) || 'Seja bem-vindo(a)!')}</div>
+    const nome = I.nomeVisitante(v), qtd = I.pessoas(v);
+    const varios = qtd > 1 || /^fam[ií]lia\b/i.test(nome);
+    const saudacao = varios ? 'Sejam bem-vindos!' : 'Seja bem-vindo(a)!';
+    const desc = I.descVisitante(v);
+    const ini = I.iniciais(nome).slice(0, 2) || 'V';
+    // tamanho do nome conforme o comprimento (sem cortar letras: nada de overflow escondido)
+    const n = nome.length;
+    const maiorPalavra = Math.max(...nome.split(/\s+/).map(w => w.length), 1);
+    const tam = Math.min(n <= 12 ? 8.6 : n <= 18 ? 7.4 : n <= 26 ? 6.2 : n <= 36 ? 5.2 : 4.4, 54 / (maiorPalavra * 0.62));
+    const chip = (txt, ouro) => `<span style="display:inline-flex;align-items:center;background:${ouro ? '#E0B96A' : 'rgba(255,255,255,.12)'};color:${ouro ? '#14231B' : '#fff'};border:${ouro ? 'none' : '.12cqw solid rgba(255,255,255,.2)'};font-weight:800;font-size:1.55cqw;letter-spacing:.06em;padding:.55cqw 1.3cqw;border-radius:3cqw;white-space:nowrap">${txt}</span>`;
+    const chips = [v.primeira ? chip('1ª VISITA', true) : '', qtd > 1 ? chip(qtd + ' PESSOAS', false) : ''].filter(Boolean).join('');
+    const rodape = `<div style="position:absolute;left:4cqw;bottom:2.4cqh;height:6.4cqh;display:flex;align-items:center;gap:1.2cqw;font-size:1.5cqw;font-weight:700;color:#9fbfae;letter-spacing:.08em">
+        ${p.total > 1 ? `<span style="display:flex;gap:.5cqw">${Array.from({ length: Math.min(p.total, 12) }, (_, i) => `<span style="width:${i === p.pagina - 1 ? 2.2 : .8}cqw;height:.8cqw;border-radius:1cqw;background:${i === p.pagina - 1 ? '#E0B96A' : 'rgba(255,255,255,.25)'}"></span>`).join('')}</span>` : ''}
+        <span>${p.total > 1 ? `VISITANTE ${p.pagina} DE ${p.total} • ` : ''}${p.quantos} ${p.quantos > 1 ? 'VISITANTES' : 'VISITANTE'} HOJE</span>
       </div>`;
-    return pagina16x9(topo('Culto • ' + hoje, 'Sejam Bem-Vindos!', `Que alegria receber você. ${p.quantos} visitante${p.quantos > 1 ? 's' : ''} hoje.`),
-      `<div style="height:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:2.4cqh 1.6cqw">${p.itens.map(cartao).join('')}</div>`);
+    return moldura(`
+      <div style="position:absolute;left:4cqw;top:4.5cqh;right:14cqw;color:#E0B96A;font-weight:800;letter-spacing:.14em;font-size:1.9cqw;line-height:1.2;text-transform:uppercase">Boas-vindas • ${escH(hoje)}</div>
+      ${logoImg}
+      <div style="position:absolute;left:5cqw;right:5cqw;top:15cqh;bottom:13cqh;display:flex;align-items:center;gap:5cqw">
+        <div style="flex:none;position:relative;width:27cqw;height:27cqw">
+          <div style="position:absolute;inset:-2.6cqw;border-radius:50%;border:.15cqw solid rgba(224,185,106,.25)"></div>
+          <div style="position:absolute;inset:-1.2cqw;border-radius:50%;border:.3cqw solid #E0B96A"></div>
+          <div style="position:absolute;inset:0;border-radius:50%;background:linear-gradient(160deg,#f4eedf,#e2d5b6);box-shadow:0 1.2cqw 3.5cqw rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;color:#1B4D3A;font-weight:800;font-size:${ini.length > 1 ? 10.5 : 12.5}cqw;letter-spacing:-.03em;line-height:1">${escH(ini)}</div>
+        </div>
+        <div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start">
+          <div style="font-weight:500;font-size:3.2cqw;line-height:1.25;color:#d8e6dd">${saudacao}</div>
+          <div style="font-weight:800;font-size:${tam}cqw;line-height:1.14;letter-spacing:-.025em;padding:.15em 0 .12em;overflow-wrap:anywhere">${escH(nome)}</div>
+          <div style="width:9cqw;height:.55cqw;background:#E0B96A;border-radius:1cqw;margin:1.4cqw 0 1.6cqw"></div>
+          ${desc ? `<div style="font-weight:500;font-size:2.7cqw;line-height:1.3;color:#d8e6dd;padding-bottom:.1em">${escH(desc)}</div>` : `<div style="font-weight:500;font-size:2.7cqw;line-height:1.3;color:#d8e6dd;padding-bottom:.1em">Que alegria ter você conosco hoje.</div>`}
+          ${chips ? `<div style="display:flex;gap:1cqw;margin-top:2.2cqw">${chips}</div>` : ''}
+        </div>
+      </div>${rodape}${seguir}`);
   }
   return '';
 };

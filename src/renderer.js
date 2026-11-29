@@ -1071,8 +1071,8 @@ function montarRotativo() {
   }
   if ($('rotVisit').checked) {
     const v = IG.visitantesDoDia(visitantes);
-    for (let i = 0; i < v.length; i += 6)
-      S.push({ tipo: 'painel', nome: 'Boas-vindas aos visitantes', painel: { tipo: 'visit', itens: v.slice(i, i + 6), pagina: i / 6 + 1, total: Math.ceil(v.length / 6), quantos: IG.totalPessoas(v) } });
+    // um visitante por vez no telão
+    v.forEach((x, i) => S.push({ tipo: 'painel', nome: 'Boas-vindas: ' + IG.nomeVisitante(x), painel: { tipo: 'visit', itens: [x], pagina: i + 1, total: v.length, quantos: IG.totalPessoas(v) } }));
   }
   if ($('rotAvisos').checked) avisos.filter(avisoVigente).forEach(a => S.push({ tipo: 'cartaz', nome: 'Aviso: ' + String(a.titulo).replace(/\n/g, ' '), aviso: a }));
   if ($('rotBanners').checked) banners.filter(bannerNoTelao).forEach(b => S.push({ tipo: 'imagem', nome: 'Banner: ' + (b.titulo || b.nome.replace(/\.[^.]+$/, '')), src: b.url }));
