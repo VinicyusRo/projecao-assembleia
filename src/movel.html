@@ -417,7 +417,8 @@ $('sair').onclick = () => {
 let ultimoControle = '';
 async function atualizarControle() {
   let s; try { s = await api('/api/estado'); } catch (_) { $('tituloTopo').textContent = 'Sem conexão…'; return; }
-  $('tituloTopo').textContent = s.titulo || 'Nada aberto no computador';
+  const dd = n => String(n).padStart(2, '0');
+  $('tituloTopo').textContent = (s.titulo || 'Nada aberto no computador') + (s.musica && s.vivo >= 0 && s.slides.length ? ` · ${dd(s.vivo + 1)}/${dd(s.slides.length)}` : '');
   $('cPreto').classList.toggle('on', s.modo === 'preto');
   // avisos automáticos rodando: botões de pausar/parar aqui e na aba Projetar
   const r = s.rot || { ativo: false };

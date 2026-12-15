@@ -73,7 +73,7 @@ window.htmlAviso = function (aviso) {
 };
 
 // ---------- Painéis do rotativo: aniversariantes e visitantes ----------
-// Cartões de tamanho fixo (sempre o mesmo, com 1 ou 4 pessoas), alinhados à esquerda.
+// Uma pessoa por tela: foto ou iniciais num círculo à esquerda e o nome bem grande à direita.
 const urlCss = u => `url('${String(u).replace(/'/g, '%27')}')`;
 window.htmlPainel = function (p, logo, aSeguir) {
   const I = window.Igreja;
@@ -85,43 +85,59 @@ window.htmlPainel = function (p, logo, aSeguir) {
     <div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100cqw,177.78cqh);height:min(100cqh,56.25cqw)">
       <div style="position:absolute;inset:0;container-type:size">${conteudo}</div>
     </div></div>`;
-  const topo = (olho, titulo, sub) => `
-    <div style="flex:none;padding-right:12cqw">
-      <div style="color:#E0B96A;font-weight:800;letter-spacing:.12em;font-size:1.9cqw;line-height:1.2;text-transform:uppercase">${escH(olho)}</div>
-      <div style="font-weight:800;font-size:5.6cqw;line-height:1.08;margin-top:.4cqh;letter-spacing:-.025em">${escH(titulo)}</div>
-      <div style="font-size:2.2cqw;line-height:1.3;font-weight:500;color:#d8e6dd;margin-top:.6cqh">${escH(sub)}</div>
-    </div>`;
   const logoImg = `<img src="${escH(logo || LOGO_PADRAO)}" style="position:absolute;top:4.5cqh;right:4cqw;width:7cqw;height:7cqw;object-fit:contain;background:#fff;border-radius:50%;box-shadow:0 .4cqw 1.6cqw rgba(0,0,0,.3)">`;
-  const pagina = p.total > 1 ? `<div style="position:absolute;left:4cqw;bottom:2.4cqh;height:6.4cqh;display:flex;align-items:center;font-size:1.6cqw;font-weight:700;color:#9fbfae;letter-spacing:.08em">${p.pagina} DE ${p.total}</div>` : '';
   // "A seguir" numa pílula de uma linha, no rodapé, sem cobrir os cartões
   const seguir = aSeguir ? `
-    <div data-seguir style="position:absolute;right:4cqw;bottom:2.4cqh;height:6.4cqh;display:flex;align-items:center;gap:1cqw;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:4cqh;padding:0 1.6cqw;max-width:52cqw">
+    <div data-seguir style="position:absolute;right:4cqw;bottom:2.4cqh;height:6.4cqh;display:flex;align-items:center;gap:1cqw;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:4cqh;padding:0 1.6cqw;max-width:46cqw">
       <span style="color:#E0B96A;font-weight:800;font-size:1.35cqw;letter-spacing:.1em;white-space:nowrap" data-contagem>${aSeguir.segundos != null ? 'A SEGUIR • EM ' + String(aSeguir.segundos).padStart(2, '0') + 'S' : 'A SEGUIR'}</span>
       <span style="font-weight:700;font-size:1.8cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escH(aSeguir.nome)}</span>
     </div>` : '';
-  // cabeçalho em cima, cartões ocupando o espaço que sobra até o rodapé
-  const pagina16x9 = (cab, cartoes) => moldura(`
-    <div style="position:absolute;left:4cqw;right:4cqw;top:4.5cqh;bottom:11cqh;display:flex;flex-direction:column">
-      ${cab}<div style="flex:1;min-height:0;margin-top:3.2cqh">${cartoes}</div>
-    </div>${logoImg}${pagina}${seguir}`);
-  const selo = txt => `<span style="position:absolute;top:1cqw;left:1cqw;background:#E0B96A;color:#14231B;font-weight:800;font-size:1.5cqw;letter-spacing:.04em;padding:.45cqw 1cqw;border-radius:2cqw;box-shadow:0 .2cqw .6cqw rgba(0,0,0,.2)">${txt}</span>`;
+  // nome bem grande, do tamanho que cabe (sem cortar letras: nada de overflow escondido)
+  const tamNome = nome => {
+    const n = nome.length, maiorPalavra = Math.max(...nome.split(/\s+/).map(w => w.length), 1);
+    return Math.min(n <= 12 ? 8.6 : n <= 18 ? 7.4 : n <= 26 ? 6.2 : n <= 36 ? 5.2 : 4.4, 54 / (maiorPalavra * 0.62));
+  };
+  const chip = (txt, ouro) => `<span style="display:inline-flex;align-items:center;background:${ouro ? '#E0B96A' : 'rgba(255,255,255,.12)'};color:${ouro ? '#14231B' : '#fff'};border:${ouro ? 'none' : '.12cqw solid rgba(255,255,255,.2)'};font-weight:800;font-size:1.55cqw;letter-spacing:.06em;padding:.55cqw 1.3cqw;border-radius:3cqw;white-space:nowrap">${txt}</span>`;
+  // rodapé: bolinhas de página + "VISITANTE 2 DE 5 • ..."
+  const rodapeUm = (rotulo, resumo) => `<div style="position:absolute;left:4cqw;bottom:2.4cqh;height:6.4cqh;max-width:${aSeguir ? 42 : 90}cqw;display:flex;align-items:center;gap:1.2cqw;font-size:1.5cqw;font-weight:700;color:#9fbfae;letter-spacing:.08em;white-space:nowrap">
+        ${p.total > 1 ? `<span style="display:flex;gap:.5cqw">${Array.from({ length: Math.min(p.total, 12) }, (_, i) => `<span style="width:${i === p.pagina - 1 ? 2.2 : .8}cqw;height:.8cqw;border-radius:1cqw;background:${i === p.pagina - 1 ? '#E0B96A' : 'rgba(255,255,255,.25)'}"></span>`).join('')}</span>` : ''}
+        <span style="overflow:hidden;text-overflow:ellipsis">${p.total > 1 ? `${rotulo} ${p.pagina} DE ${p.total}${resumo ? ' • ' : ''}` : ''}${resumo}</span>
+      </div>`;
+  // círculo grande com aros dourados: foto da pessoa ou as iniciais
+  const circulo = (ini, foto, selo) => `<div style="flex:none;position:relative;width:27cqw;height:27cqw">
+          <div style="position:absolute;inset:-2.6cqw;border-radius:50%;border:.15cqw solid rgba(224,185,106,.25)"></div>
+          <div style="position:absolute;inset:-1.2cqw;border-radius:50%;border:.3cqw solid #E0B96A"></div>
+          ${foto ? `<div style="position:absolute;inset:0;border-radius:50%;background:#e9e2d0 ${urlCss(foto)} center / cover no-repeat;box-shadow:0 1.2cqw 3.5cqw rgba(0,0,0,.35)"></div>`
+            : `<div style="position:absolute;inset:0;border-radius:50%;background:linear-gradient(160deg,#f4eedf,#e2d5b6);box-shadow:0 1.2cqw 3.5cqw rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;color:#1B4D3A;font-weight:800;font-size:${ini.length > 1 ? 10.5 : 12.5}cqw;letter-spacing:-.03em;line-height:1">${escH(ini)}</div>`}
+          ${selo ? `<span style="position:absolute;left:50%;bottom:-1.6cqw;transform:translateX(-50%);background:#E0B96A;color:#14231B;font-weight:800;font-size:1.9cqw;letter-spacing:.06em;padding:.7cqw 1.8cqw;border-radius:3cqw;white-space:nowrap;box-shadow:0 .4cqw 1.2cqw rgba(0,0,0,.3)">${selo}</span>` : ''}
+        </div>`;
 
   if (p.tipo === 'aniv') {
-    const itens = p.itens.map(x => Object.assign({}, x, { data: typeof x.data === 'string' ? new Date(x.data + 'T12:00:00') : new Date(x.data) }));
-    const cartao = x => {
-      const hoje = x.diff === 0, nome = I.nomeBonito ? I.nomeBonito(x.m.nome) : x.m.nome;
-      const foto = x.m.foto
-        ? `<div style="height:100%;background:#e9e2d0 ${urlCss(x.m.foto)} center / cover no-repeat"></div>`
-        : `<div style="height:100%;background:linear-gradient(160deg,#f1eadb,#e2d5b6);display:flex;align-items:center;justify-content:center;color:#1B4D3A;font-size:8cqw;font-weight:800">${escH(String(nome).trim().charAt(0).toUpperCase())}</div>`;
-      return `<div style="position:relative;box-sizing:border-box;width:21.8cqw;height:100%;flex:none;border-radius:1.2cqw;overflow:hidden;background:#173a2c;border:.18cqw solid ${hoje ? '#E0B96A' : 'rgba(255,255,255,.12)'};display:flex;flex-direction:column;box-shadow:0 .6cqw 2cqw rgba(0,0,0,.25)">
-        <div style="position:relative;height:57%">${foto}${hoje ? selo('É HOJE!') : ''}${x.m.casal ? `<span style="position:absolute;top:1cqw;right:1cqw;background:#f4f1ea;color:#1B4D3A;font-weight:800;font-size:1.2cqw;letter-spacing:.03em;padding:.45cqw .9cqw;border-radius:2cqw">CASAMENTO</span>` : ''}</div>
-        <div style="flex:1;padding:1.4cqw 1.6cqw 1.3cqw;display:flex;flex-direction:column;justify-content:space-between;min-height:0">
-          <div style="font-weight:800;font-size:2.8cqw;line-height:1.2;letter-spacing:-.015em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${escH(nome)}</div>
-          <div style="color:#E0B96A;font-weight:800;font-size:1.65cqw;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap">${escH(I.rotuloData(x))}</div>
-        </div></div>`;
-    };
-    return pagina16x9(topo('Celebramos juntos • ' + I.periodo(), 'Aniversariantes da Semana', 'Que este novo ciclo seja repleto da presença, da graça e do amor de Deus.'),
-      `<div style="height:100%;display:flex;gap:1.6cqw">${itens.map(cartao).join('')}</div>`);
+    // Um aniversariante por tela (mesmo estilo dos visitantes): foto ou iniciais à esquerda, nome bem grande à direita
+    const x0 = p.itens[0] || { m: { nome: '' }, diff: 1, data: new Date() };
+    const x = Object.assign({}, x0, { data: typeof x0.data === 'string' ? new Date(x0.data + 'T12:00:00') : new Date(x0.data) });
+    const hoje = x.diff === 0, casal = !!x.m.casal;
+    const nome = (I.nomeBonito ? I.nomeBonito(x.m.nome) : x.m.nome) || 'Aniversariante';
+    const ini = I.iniciais(nome).slice(0, 2) || '?';
+    const saudacao = casal ? 'Feliz aniversário de casamento!' : 'Feliz aniversário!';
+    const bencao = casal ? 'Que Deus continue abençoando esta união com amor, paz e alegria.'
+      : 'Que este novo ciclo seja repleto da presença, da graça e do amor de Deus.';
+    const chips = casal ? chip('CASAMENTO', false) : '';
+    const quantos = p.quantos || p.total || 1;
+    return moldura(`
+      <div style="position:absolute;left:4cqw;top:4.5cqh;right:14cqw;color:#E0B96A;font-weight:800;letter-spacing:.14em;font-size:1.9cqw;line-height:1.2;text-transform:uppercase">Aniversariantes da semana • ${escH(I.periodo())}</div>
+      ${logoImg}
+      <div style="position:absolute;left:5cqw;right:5cqw;top:15cqh;bottom:13cqh;display:flex;align-items:center;gap:5cqw">
+        ${circulo(ini, x.m.foto, hoje ? 'É HOJE!' : '')}
+        <div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start">
+          <div style="font-weight:500;font-size:3.2cqw;line-height:1.25;color:#d8e6dd">${saudacao}</div>
+          <div style="font-weight:800;font-size:${tamNome(nome)}cqw;line-height:1.14;letter-spacing:-.025em;padding:.15em 0 .12em;overflow-wrap:anywhere">${escH(nome)}</div>
+          <div style="color:#E0B96A;font-weight:800;font-size:2.4cqw;letter-spacing:.06em;text-transform:uppercase;line-height:1.2">${escH(I.rotuloData(x))}</div>
+          <div style="width:9cqw;height:.55cqw;background:#E0B96A;border-radius:1cqw;margin:1.6cqw 0 1.6cqw"></div>
+          <div style="font-weight:500;font-size:2.5cqw;line-height:1.3;color:#d8e6dd;padding-bottom:.1em">${bencao}</div>
+          ${chips ? `<div style="display:flex;gap:1cqw;margin-top:2.2cqw">${chips}</div>` : ''}
+        </div>
+      </div>${rodapeUm('ANIVERSARIANTE', quantos > 1 ? '' : '1 ANIVERSARIANTE NA SEMANA')}${seguir}`);
   }
   if (p.tipo === 'visit') {
     // Um visitante por tela: monograma à esquerda, nome bem grande à direita
@@ -132,25 +148,14 @@ window.htmlPainel = function (p, logo, aSeguir) {
     const saudacao = varios ? 'Sejam bem-vindos!' : 'Seja bem-vindo(a)!';
     const desc = I.descVisitante(v);
     const ini = I.iniciais(nome).slice(0, 2) || 'V';
-    // tamanho do nome conforme o comprimento (sem cortar letras: nada de overflow escondido)
-    const n = nome.length;
-    const maiorPalavra = Math.max(...nome.split(/\s+/).map(w => w.length), 1);
-    const tam = Math.min(n <= 12 ? 8.6 : n <= 18 ? 7.4 : n <= 26 ? 6.2 : n <= 36 ? 5.2 : 4.4, 54 / (maiorPalavra * 0.62));
-    const chip = (txt, ouro) => `<span style="display:inline-flex;align-items:center;background:${ouro ? '#E0B96A' : 'rgba(255,255,255,.12)'};color:${ouro ? '#14231B' : '#fff'};border:${ouro ? 'none' : '.12cqw solid rgba(255,255,255,.2)'};font-weight:800;font-size:1.55cqw;letter-spacing:.06em;padding:.55cqw 1.3cqw;border-radius:3cqw;white-space:nowrap">${txt}</span>`;
+    const tam = tamNome(nome);
     const chips = [v.primeira ? chip('1ª VISITA', true) : '', qtd > 1 ? chip(qtd + ' PESSOAS', false) : ''].filter(Boolean).join('');
-    const rodape = `<div style="position:absolute;left:4cqw;bottom:2.4cqh;height:6.4cqh;display:flex;align-items:center;gap:1.2cqw;font-size:1.5cqw;font-weight:700;color:#9fbfae;letter-spacing:.08em">
-        ${p.total > 1 ? `<span style="display:flex;gap:.5cqw">${Array.from({ length: Math.min(p.total, 12) }, (_, i) => `<span style="width:${i === p.pagina - 1 ? 2.2 : .8}cqw;height:.8cqw;border-radius:1cqw;background:${i === p.pagina - 1 ? '#E0B96A' : 'rgba(255,255,255,.25)'}"></span>`).join('')}</span>` : ''}
-        <span>${p.total > 1 ? `VISITANTE ${p.pagina} DE ${p.total} • ` : ''}${p.quantos} ${p.quantos > 1 ? 'VISITANTES' : 'VISITANTE'} HOJE</span>
-      </div>`;
+    const rodape = rodapeUm('VISITANTE', `${p.quantos} ${p.quantos > 1 ? 'VISITANTES' : 'VISITANTE'} HOJE`);
     return moldura(`
       <div style="position:absolute;left:4cqw;top:4.5cqh;right:14cqw;color:#E0B96A;font-weight:800;letter-spacing:.14em;font-size:1.9cqw;line-height:1.2;text-transform:uppercase">Boas-vindas • ${escH(hoje)}</div>
       ${logoImg}
       <div style="position:absolute;left:5cqw;right:5cqw;top:15cqh;bottom:13cqh;display:flex;align-items:center;gap:5cqw">
-        <div style="flex:none;position:relative;width:27cqw;height:27cqw">
-          <div style="position:absolute;inset:-2.6cqw;border-radius:50%;border:.15cqw solid rgba(224,185,106,.25)"></div>
-          <div style="position:absolute;inset:-1.2cqw;border-radius:50%;border:.3cqw solid #E0B96A"></div>
-          <div style="position:absolute;inset:0;border-radius:50%;background:linear-gradient(160deg,#f4eedf,#e2d5b6);box-shadow:0 1.2cqw 3.5cqw rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;color:#1B4D3A;font-weight:800;font-size:${ini.length > 1 ? 10.5 : 12.5}cqw;letter-spacing:-.03em;line-height:1">${escH(ini)}</div>
-        </div>
+        ${circulo(ini, null, '')}
         <div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start">
           <div style="font-weight:500;font-size:3.2cqw;line-height:1.25;color:#d8e6dd">${saudacao}</div>
           <div style="font-weight:800;font-size:${tam}cqw;line-height:1.14;letter-spacing:-.025em;padding:.15em 0 .12em;overflow-wrap:anywhere">${escH(nome)}</div>

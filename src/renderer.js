@@ -98,7 +98,7 @@ function projetar(i) {
   if (!atual || i < 0 || i >= atual.slides.length) return;
   if (rot.ativo) pararRotativo(true);
   sel = i;
-  vivo = { chave: chaveItem(atual), i };
+  vivo = { chave: chaveItem(atual), i, total: atual.slides.length, musica: atual.tipo === 'musica' };
   aplicarSlide(atual.slides[i]);
   enviar();
   marcarSlides(true);
@@ -145,7 +145,7 @@ function abrir(item, selecionar) {
   if (!atual) box.innerHTML = '<p class="vazio">Escolha uma letra, hino, versículo, aviso ou imagem à esquerda.<br>Clique num slide para projetar · setas ↑ ↓ ou passador de slides navegam.</p>';
   else if (!atual.slides.length) box.innerHTML = '<p class="vazio">Sem conteúdo para projetar.</p>';
   else box.innerHTML = atual.slides.map((s, i) =>
-    `<div class="slide" data-i="${i}"><span class="num">${i + 1}</span>${htmlSlide(s)}</div>`).join('');
+    `<div class="slide" data-i="${i}"><span class="num">${atual.tipo === 'musica' ? dd(i + 1) : i + 1}</span>${htmlSlide(s)}</div>`).join('');
   box.scrollTop = 0;
   marcarSlides(true);
   atualizarFerramentas();
@@ -1066,8 +1066,8 @@ function montarRotativo() {
   const S = [];
   if ($('rotAniv').checked) {
     const a = IG.aniversariantesDaSemana(membros);
-    for (let i = 0; i < a.length; i += 4)
-      S.push({ tipo: 'painel', nome: 'Aniversariantes da semana', painel: { tipo: 'aniv', itens: a.slice(i, i + 4).map(x => ({ m: x.m, diff: x.diff, data: IG.iso(x.data) })), pagina: i / 4 + 1, total: Math.ceil(a.length / 4) } });
+    // um aniversariante por vez no telão (como os visitantes)
+    a.forEach((x, i) => S.push({ tipo: 'painel', nome: 'Aniversário: ' + (IG.nomeBonito(x.m.nome) || x.m.nome), painel: { tipo: 'aniv', itens: [{ m: x.m, diff: x.diff, data: IG.iso(x.data) }], pagina: i + 1, total: a.length, quantos: a.length } }));
   }
   if ($('rotVisit').checked) {
     const v = IG.visitantesDoDia(visitantes);
@@ -1174,7 +1174,24 @@ $('tiraSlides').addEventListener('click', e => {
   const i = +m.dataset.i;
   if (rot.ativo) { rot.i = i; rotMostrar(); } else projetar(i);
 });
+// Letras e hinos: mostra ao operador em qual slide está (ex.: 03/10), no título do centro e na prévia do telão
+const dd = n => String(n).padStart(2, '0');
+function atualizarContador() {
+  const c = $('contSlide');
+  if (atual && atual.tipo === 'musica' && atual.slides.length) {
+    const ehVivo = !rot.ativo && vivo.chave === chaveItem(atual);
+    const i = ehVivo ? vivo.i : sel;
+    c.textContent = (i >= 0 ? dd(i + 1) : '--') + '/' + dd(atual.slides.length);
+    c.title = ehVivo ? 'Slide no telão' : 'Slide selecionado';
+    c.classList.toggle('ao-vivo', ehVivo);
+    c.hidden = false;
+  } else c.hidden = true;
+  const p = $('pvCont'), ver = !rot.ativo && !!vivo.musica && vivo.chave && estado.modo === 'texto';
+  p.hidden = !ver;
+  if (ver) p.textContent = dd(vivo.i + 1) + '/' + dd(vivo.total);
+}
 function atualizarRodape() {
+  atualizarContador();
   const cont = document.querySelector('#preview [data-contagem]');
   if (cont && rot.ativo && estado.aSeguir) cont.textContent = rot.pausado ? 'A SEGUIR' : 'A SEGUIR • EM ' + String(rot.restante).padStart(2, '0') + 'S';
   const chaveAgora = rot.ativo ? 'rot:' + rot.slides.length : chaveItem(atual);
@@ -1187,7 +1204,7 @@ function atualizarRodape() {
     txt = resumo(rot.slides[rot.i]);
     $('rotInfo').textContent = rot.pausado ? 'Pausado. Use Próximo/Anterior ou continue.' : `Mostrando ${rot.i + 1} de ${rot.slides.length} · próximo em ${rot.restante}s`;
   } else if (modos[estado.modo]) txt = modos[estado.modo];
-  else if (atual && vivo.chave === chaveItem(atual)) { rotulo = `No telão · ${vivo.i + 1}/${atual.slides.length}`; txt = resumo(atual.slides[vivo.i]); }
+  else if (atual && vivo.chave === chaveItem(atual)) { rotulo = atual.tipo === 'musica' ? `No telão · slide ${dd(vivo.i + 1)}/${dd(atual.slides.length)}` : `No telão · ${vivo.i + 1}/${atual.slides.length}`; txt = resumo(atual.slides[vivo.i]); }
   else if (estado.modo === 'texto') txt = estado.texto;
   $('navVivoRot').textContent = rotulo; $('navVivoTxt').textContent = txt;
   const base = rot.ativo ? rot.i : (atual && vivo.chave === chaveItem(atual) ? vivo.i : sel);
@@ -1431,6 +1448,7 @@ function enviarRemoto() {
     titulo: atual ? atual.titulo : '',
     slides: atual ? atual.slides.map(s => s.tipo === 'imagem' ? '[imagem]' : s.tipo === 'cartaz' ? '[aviso] ' + (s.aviso.titulo || '') : (s.v ? s.v + '  ' : '') + s.texto) : [],
     vivo: ehVivo ? vivo.i : -1,
+    musica: !!(atual && atual.tipo === 'musica'),
     modo: estado.modo
   });
 }
